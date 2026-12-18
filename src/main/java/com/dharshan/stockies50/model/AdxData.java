@@ -1,5 +1,4 @@
 package com.dharshan.stockies50.model;
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import jakarta.persistence.*;
 
@@ -36,7 +35,5 @@ public class AdxData {
     public double getAdx() { return adx; }
     public void setAdx(double adx) { this.adx = adx; }
     public LocalDateTime getTimestamp() { return timestamp; }
-    public void setTimestamp(Timestamp row) { 
-        this.timestamp = row.toLocalDateTime(); 
-    }
+    public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
 }

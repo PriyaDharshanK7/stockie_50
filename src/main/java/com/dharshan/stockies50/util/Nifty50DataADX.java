@@ -43,10 +43,12 @@ public class Nifty50DataADX {
         double[] plusDM = new double[size];
         double[] minusDM = new double[size];
         double[] smoothTR = new double[size];
-        double[] smoothPlusDI = new double[size];
-        double[] smoothMinusDI = new double[size];
+        double[] smoothPlusDM = new double[size];
+        double[] smoothMinusDM = new double[size];
         double[] dx = new double[size];
         double[] adx = new double[size];
+        double[] plusDI = new double[size];
+        double[] minusDI = new double[size];
         List<Long> timestamps = new ArrayList<>();
         
         for (StockData d : stockDataList) {
@@ -64,36 +66,34 @@ public class Nifty50DataADX {
         if (size <= period) return new AdxResult(new double[0], new double[0], new double[0], timestamps);
         
         smoothTR[period] = sumArray(tr, 1, period);
-        smoothPlusDI[period] = sumArray(plusDM, 1, period);
-        smoothMinusDI[period] = sumArray(minusDM, 1, period);
+        smoothPlusDM[period] = sumArray(plusDM, 1, period);
+        smoothMinusDM[period] = sumArray(minusDM, 1, period);
         
-        for (int i = period + 1; i < size; i++) {
-            smoothTR[i] = smoothTR[i - 1] - (smoothTR[i - 1] / period) + tr[i];
-            smoothPlusDI[i] = smoothPlusDI[i - 1] - (smoothPlusDI[i - 1] / period) + plusDM[i];
-            smoothMinusDI[i] = smoothMinusDI[i - 1] - (smoothMinusDI[i - 1] / period) + minusDM[i];
-            double plusDI = (smoothPlusDI[i] / smoothTR[i]) * 100;
-            double minusDI = (smoothMinusDI[i] / smoothTR[i]) * 100;
-            double diDiff = Math.abs(plusDI - minusDI);
-            double diSum = plusDI + minusDI;
-            dx[i] = (diSum == 0) ? 0 : (diDiff / diSum) * 100;
-        }
-        
-        double adxSum = 0;
-        for (int i = period; i < period * 2; i++) {
-            adxSum += dx[i];
-        }
-        adx[period * 2] = adxSum / period;
-        for (int i = (period * 2) + 1; i < size; i++) {
-            adx[i] = ((adx[i - 1] * (period - 1)) + dx[i]) / period;
+        for (int i = period; i < size; i++) {
+            if (i > period) {
+                smoothTR[i] = smoothTR[i - 1] - (smoothTR[i - 1] / period) + tr[i];
+                smoothPlusDM[i] = smoothPlusDM[i - 1] - (smoothPlusDM[i - 1] / period) + plusDM[i];
+                smoothMinusDM[i] = smoothMinusDM[i - 1] - (smoothMinusDM[i - 1] / period) + minusDM[i];
+            }
+            plusDI[i] = smoothTR[i] == 0 ? 0 : (smoothPlusDM[i] / smoothTR[i]) * 100;
+            minusDI[i] = smoothTR[i] == 0 ? 0 : (smoothMinusDM[i] / smoothTR[i]) * 100;
+            double diSum = plusDI[i] + minusDI[i];
+            dx[i] = diSum == 0 ? 0 : Math.abs(plusDI[i] - minusDI[i]) / diSum * 100;
         }
         
-        double[] finalPlusDI = new double[size];
-        double[] finalMinusDI = new double[size];
-        for (int i = 0; i < size; i++) {
-            finalPlusDI[i] = (smoothPlusDI[i] / smoothTR[i]) * 100;
-            finalMinusDI[i] = (smoothMinusDI[i] / smoothTR[i]) * 100;
+        int firstAdxIndex = period * 2 - 1;
+        if (size > firstAdxIndex) {
+            double adxSum = 0;
+            for (int i = period; i <= firstAdxIndex; i++) {
+                adxSum += dx[i];
+            }
+            adx[firstAdxIndex] = adxSum / period;
+            for (int i = firstAdxIndex + 1; i < size; i++) {
+                adx[i] = (adx[i - 1] * (period - 1) + dx[i]) / period;
+            }
         }
-        return new AdxResult(finalPlusDI, finalMinusDI, adx, timestamps);
+        
+        return new AdxResult(plusDI, minusDI, adx, timestamps);
     }
     
     private static double sumArray(double[] array, int start, int end) {

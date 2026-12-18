@@ -37,7 +37,7 @@ public class AdxCalculationService {
         for (String symbol : NIFTY50_SYMBOLS) {
             try {
                 List<StockData> stockDataList = Nifty50DataADX.fetchStockData(symbol);
-                if (stockDataList.size() < PERIOD + 1) continue;
+                if (stockDataList.size() < PERIOD * 2) continue;
                 AdxResult result = Nifty50DataADX.calculateAdx(symbol, stockDataList, PERIOD);
                 int last = result.adx.length - 1;
                 LocalDateTime timestamp = LocalDateTime.ofInstant(
